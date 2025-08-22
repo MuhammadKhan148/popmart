@@ -1,0 +1,45 @@
+{
+	"manifest_version": 3,
+	"name": "Popmart AutoBuy Bot",
+	"version": "1.0.0",
+	"description": "Monitors Popmart product availability and auto-purchases when available.",
+	"permissions": ["activeTab", "scripting", "storage", "debugger", "notifications", "tabs"],
+	"host_permissions": [
+		"*://*.popmart.com/*",
+		"*://popmart.com/*",
+		"*://*.popmartglobal.com/*",
+		"*://*.paypal.com/*",
+		"*://*.paypalobjects.com/*",
+		"*://*.gmail.com/*",
+		"*://*.outlook.com/*",
+		"*://*.sendgrid.com/*",
+		"*://*.mailgun.com/*",
+		"*://*.emailjs.com/*",
+		"*://cdn.jsdelivr.net/*",
+		"https://api.emailjs.com/*"
+	],
+	"background": {
+		"service_worker": "background.js"
+	},
+	"action": {
+		"default_popup": "popup.html"
+	},
+	"content_scripts": [
+		{
+			"matches": ["*://*.popmart.com/*", "*://*.popmartglobal.com/*"],
+			"js": ["content.js"],
+			"run_at": "document_idle"
+		},
+		{
+			"matches": [
+				"*://*.paypal.com/*",
+				"*://www.paypal.com/*",
+				"*://*.paypalobjects.com/*"
+			],
+			"js": ["paypal.js"],
+			"run_at": "document_idle"
+		}
+	]
+}
+
+

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8" />
+	<title>Popmart Auto-Buy</title>
+	<style>
+		* { box-sizing: border-box; margin: 0; padding: 0; }
+		body { width: 350px; padding: 15px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f8f9fa; }
+		.container { display: flex; flex-direction: column; gap: 12px; }
+		header { display:flex; align-items:center; gap:8px; padding-bottom:10px; border-bottom:1px solid #e9ecef; }
+		h1 { font-size: 18px; color:#212529; }
+		.status { padding:8px 12px; border-radius:8px; background:#e9ecef; font-size:14px; display:flex; align-items:center; gap:8px; }
+		.status-indicator { width:10px; height:10px; border-radius:50%; background:#6c757d; }
+		.status.running .status-indicator { background:#198754; }
+		.controls { display:flex; gap:10px; }
+		button { flex:1; padding:10px 15px; border:none; border-radius:8px; font-weight:600; cursor:pointer; transition:all .2s; }
+		#startBtn { background:#198754; color:#fff; }
+		#stopBtn { background:#dc3545; color:#fff; }
+		#resetBtn { background:#6c757d; color:#fff; }
+		.site-info { font-size:13px; color:#6c757d; padding:8px; background:#e9ecef; border-radius:6px; text-align:center; }
+		.debug-info { font-size:11px; color:#6c757d; text-align:center; }
+		
+		/* Notification Settings Styles */
+		.notifications-section { 
+			border: 1px solid #e9ecef; 
+			border-radius: 8px; 
+			padding: 12px; 
+			background: white; 
+			margin-top: 8px; 
+		}
+		.notifications-section h3 { 
+			font-size: 14px; 
+			color: #495057; 
+			margin-bottom: 12px; 
+			display: flex; 
+			align-items: center; 
+			gap: 6px; 
+		}
+		.notification-toggle { 
+			display: flex; 
+			justify-content: space-between; 
+			align-items: center; 
+			margin-bottom: 8px; 
+			font-size: 13px; 
+		}
+		.toggle-switch { 
+			position: relative; 
+			width: 40px; 
+			height: 20px; 
+			background: #ccc; 
+			border-radius: 20px; 
+			cursor: pointer; 
+			transition: background 0.3s; 
+		}
+		.toggle-switch.active { background: #198754; }
+		.toggle-switch::after { 
+			content: ''; 
+			position: absolute; 
+			top: 2px; 
+			left: 2px; 
+			width: 16px; 
+			height: 16px; 
+			background: white; 
+			border-radius: 50%; 
+			transition: transform 0.3s; 
+		}
+		.toggle-switch.active::after { transform: translateX(20px); }
+		
+		.email-settings { 
+			margin-top: 12px; 
+			padding-top: 12px; 
+			border-top: 1px solid #e9ecef; 
+		}
+		.email-settings input, .email-settings select { 
+			width: 100%; 
+			padding: 6px 8px; 
+			border: 1px solid #ced4da; 
+			border-radius: 4px; 
+			font-size: 12px; 
+			margin-bottom: 8px; 
+		}
+		.email-settings label { 
+			font-size: 12px; 
+			color: #6c757d; 
+			margin-bottom: 4px; 
+			display: block; 
+		}
+		.save-btn { 
+			background: #0d6efd; 
+			color: white; 
+			padding: 6px 12px; 
+			font-size: 12px; 
+			margin-top: 8px; 
+		}
+		.collapsible { 
+			cursor: pointer; 
+			user-select: none; 
+		}
+		.collapsible-content { 
+			max-height: 0; 
+			overflow: hidden; 
+			transition: max-height 0.3s ease-out; 
+		}
+		.collapsible-content.expanded { 
+			max-height: 1200px; 
+			overflow: auto; 
+		}
+	</style>
+	<script defer src="popup.js"></script>
+</head>
+<body>
+	<div class="container">
+		<header>
+			<svg width="24" height="24" viewBox="0 0 24 24" fill="#198754"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+			<h1 style="flex:1;">Popmart Auto-Buy</h1>
+		</header>
+		<div id="status" class="status"><div class="status-indicator"></div><span>Ready to start</span></div>
+		<div id="siteInfo" class="site-info">Detecting site...</div>
+		<div class="controls">
+			<button id="startBtn">Start</button>
+			<button id="stopBtn" disabled>Stop</button>
+			<button id="resetBtn">Reset</button>
+		</div>
+		
+		<!-- Notification Settings Section -->
+		<div class="notifications-section">
+			<h3 class="collapsible">
+				🔔 Notifications <span id="notificationArrow">▼</span>
+			</h3>
+			<div id="notificationContent" class="collapsible-content expanded">
+				<div class="notification-toggle">
+					<span>Desktop Notifications</span>
+					<div id="desktopToggle" class="toggle-switch active"></div>
+				</div>
+				<div class="notification-toggle">
+					<span>Sound Alerts</span>
+					<div id="soundToggle" class="toggle-switch active"></div>
+				</div>
+				<div class="notification-toggle">
+					<span>Email Notifications</span>
+					<div id="emailToggle" class="toggle-switch"></div>
+				</div>
+				
+				<!-- Simple Email Settings -->
+				<div id="emailSettings" class="email-settings" style="display: none;">
+					<div style="background: #e3f2fd; padding: 12px; border-radius: 6px; margin-bottom: 12px;">
+						<strong>🎯 Super Simple Notification Setup:</strong><br>
+						Choose the easiest option for you:
+					</div>
+					
+					<!-- Option 1: Webhook (EASIEST - No accounts needed!) -->
+					<div style="margin-bottom: 16px;">
+						<label style="font-weight: bold; color: #28a745;">Option 1: Webhook (Recommended - NO ACCOUNTS!)</label>
+						<div style="font-size: 11px; color: #666; margin: 4px 0;">
+							✅ No accounts needed • ✅ No API keys • ✅ Free forever • ✅ 30-second setup
+						</div>
+						<input type="url" id="webhookUrl" placeholder="https://webhook.site/your-unique-url" style="margin-top: 4px;">
+						<div style="font-size: 11px; color: #666; margin-top: 4px;">
+							<a href="https://webhook.site" target="_blank">Get free webhook URL here</a> → Copy the URL and paste it above
+						</div>
+						<div style="background: #d4edda; padding: 8px; border-radius: 4px; margin-top: 8px; font-size: 11px;">
+							💡 <strong>Tip:</strong> Use webhook.site to see notifications instantly, or forward to your email/Slack/Discord!
+						</div>
+					</div>
+					
+					<!-- Option 2: Email Notifications (Using developer's pre-configured EmailJS) -->
+					<div style="margin-bottom: 16px;">
+						<label style="font-weight: bold; color: #1976d2;">Option 2: Email Notifications (EASY - Just enter your email!)</label>
+						<div style="font-size: 11px; color: #666; margin: 4px 0;">
+							✅ Direct email delivery • ✅ No account creation needed • ✅ Pre-configured by developer
+						</div>
+						<input type="email" id="emailjsToEmail" placeholder="your@email.com" style="margin-top: 4px;">
+						<div style="font-size: 11px; color: #666; margin-top: 4px;">
+							💡 Just enter your email address - everything else is already set up!
+						</div>
+					</div>
+					
+					<button id="saveEmailBtn" class="save-btn">💾 Save Notification Settings</button>
+					
+					<!-- Settings Status Indicator -->
+					<div id="settingsStatus" style="margin-top: 8px; padding: 8px; border-radius: 4px; background: #f8f9fa; border: 1px solid #dee2e6; font-size: 11px; color: #6c757d;">
+						<div><strong>Current Settings:</strong></div>
+						<div id="emailStatus">📧 Email: Not set</div>
+						<div id="webhookStatus">🔗 Webhook: Not set</div>
+					</div>
+					
+					<div style="background: #fff3cd; padding: 8px; border-radius: 4px; margin-top: 8px; font-size: 11px;">
+						💡 <strong>Recommendation:</strong> Use Option 1 (Webhook) for instant setup, or Option 2 (Email) for direct delivery!
+					</div>
+				</div>
+				
+				<!-- Always-visible actions -->
+				<div style="display:flex; gap:8px; margin-top:12px;">
+					<button id="saveEmailBtnTop" class="save-btn" style="flex:1;">💾 Save</button>
+					<button id="testNotificationBtn" class="save-btn" style="flex:1; background: #28a745;">🧪 Test</button>
+				</div>
+			</div>
+		</div>
+		
+		<button id="debugBtn" style="background:#6c757d;color:#fff;">🔧 Toggle Debug</button>
+		<button id="reportBtn" style="margin-top:8px;background:#0d6efd;color:#fff;">Generate Report</button>
+		<div class="debug-info">Press Ctrl+Shift+D to toggle debug overlay</div>
+	</div>
+	
+	<!-- All popup logic is now in popup.js to satisfy MV3 CSP (no inline scripts/handlers) -->
+</body>
+</html>
+
+
